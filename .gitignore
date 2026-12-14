@@ -1,0 +1,6 @@
+.venv/
+.venv-avatar/
+models/
+__pycache__/
+*.py[cod]
+

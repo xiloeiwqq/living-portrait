@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f1f1f">
+  <title>Живой портрет · Сингулярити</title>
+  <link rel="icon" href="/assets/microphone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/kiosk.js" type="module"></script>
+</head>
+<body>
+  <main class="kiosk" data-state="ready">
+    <figure class="portrait" aria-label="Портрет Георгия Соловьёва">
+      <div class="portrait__image" aria-hidden="true">
+        <div class="portrait__subject">
+          <img id="portrait-still" src="/assets/portrait.png" alt="">
+          <canvas id="portrait-motion" width="900" height="566"></canvas>
+          <video id="portrait-video" playsinline preload="none"></video>
+        </div>
+      </div>
+      <figcaption class="portrait__caption" hidden></figcaption>
+    </figure>
+
+    <section class="panel" aria-labelledby="title">
+      <header class="intro">
+        <h1 id="title">Поговори<span class="intro__break"></span> с основателем <em>сингулярити</em></h1>
+        <p>AI-аватар <span>Георгия Соловьёва</span></p>
+      </header>
+
+      <div class="conversation">
+        <p class="notice" role="status" hidden></p>
+        <section id="ready" aria-label="Задать вопрос">
+          <div class="suggestions" aria-label="Примеры вопросов">
+            <button type="button" class="chip chip--directory" id="open-directory" aria-haspopup="dialog">Все вопросы</button>
+          </div>
+          <form id="question-form" class="composer">
+            <label class="sr-only" for="question">Введите вопрос</label>
+            <textarea id="question" rows="2" maxlength="240" placeholder="Ввод текстом" autocomplete="off"></textarea>
+            <button type="button" class="round round--mic" id="record" aria-label="Задать вопрос голосом" title="Задать вопрос голосом">
+              <img src="/assets/microphone.svg" alt="">
+            </button>
+            <button type="submit" class="round round--send" id="send" aria-label="Отправить вопрос" title="Отправить вопрос" hidden>
+              <img src="/assets/send.svg" alt="">
+            </button>
+          </form>
+        </section>
+
+        <section id="listening" aria-labelledby="listening-title" hidden>
+          <h2 id="listening-title" tabindex="-1"></h2>
+          <p id="listening-hint" class="hint"></p>
+          <form id="confirm-form" hidden>
+            <label class="sr-only" for="transcript">Распознанный текст</label>
+            <textarea id="transcript" rows="2" maxlength="240" autocomplete="off"></textarea>
+            <div class="actions">
+              <button type="submit" class="button button--primary" id="confirm">Подтвердить вопрос</button>
+              <button type="button" class="button" id="retry">Повторить запись</button>
+            </div>
+          </form>
+          <div class="actions" id="recording-controls">
+            <button type="button" class="button button--primary" id="finish" hidden>Готово</button>
+            <button type="button" class="round round--close" id="cancel-recording" aria-label="Отменить запись" title="Отменить запись">
+              <img src="/assets/close.svg" alt="">
+            </button>
+          </div>
+        </section>
+
+        <section id="searching" aria-labelledby="search-title" hidden>
+          <h2 id="search-title" tabindex="-1"><span class="spinner" aria-hidden="true"></span>Ищу ответ в справке</h2>
+          <div class="actions">
+            <button type="button" class="button" id="cancel-search">Отмена</button>
+          </div>
+        </section>
+
+        <section id="answer" aria-labelledby="answer-title" hidden>
+          <h2 id="answer-title" tabindex="-1">Ответ аватара</h2>
+          <div id="answer-content" role="region" aria-label="Текст ответа и источник" tabindex="0">
+            <p id="answer-text"></p>
+            <p id="source"></p>
+          </div>
+          <p id="voice-status" class="hint" role="status" hidden></p>
+          <div class="actions">
+            <button type="button" class="button button--primary" id="stop-voice">Прервать</button>
+            <button type="button" class="button button--primary" id="replay" hidden>Озвучить</button>
+            <button type="button" class="button" id="next-question">Ещё вопрос</button>
+            <button type="button" class="round round--mic" id="next-record" aria-label="Задать новый вопрос голосом" title="Задать новый вопрос голосом" hidden>
+              <img src="/assets/microphone.svg" alt="">
+            </button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <dialog id="question-directory" aria-labelledby="directory-title">
+    <header class="directory-header">
+      <h2 id="directory-title">Вопросы о колледже</h2>
+      <form method="dialog">
+        <button class="button" aria-label="Закрыть список вопросов">Закрыть</button>
+      </form>
+    </header>
+    <label class="sr-only" for="directory-search">Поиск по вопросам</label>
+    <input id="directory-search" type="search" placeholder="Поиск по вопросам" autocomplete="off" maxlength="120" autofocus>
+    <p id="directory-status" class="hint" role="status" hidden></p>
+    <div id="directory-results"></div>
+  </dialog>
+</body>
+</html>

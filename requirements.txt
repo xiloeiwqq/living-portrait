@@ -1,0 +1,3 @@
+vosk==0.3.45
+piper-tts[alignment]==1.9.1
+
