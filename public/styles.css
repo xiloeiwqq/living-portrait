@@ -107,7 +107,7 @@ p, h1, h2, figure { margin: 0; }
   transform: translateX(-48.5%) rotate(-.72deg) scale(1.015);
 }
 
-.kiosk[data-speaking] .portrait__image {
+.kiosk[data-speaking]:not([data-neural-portrait]) .portrait__image {
   transform: translateX(-48.5%) rotate(.25deg) scale(1.013);
 }
 

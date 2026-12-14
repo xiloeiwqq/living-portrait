@@ -1,7 +1,14 @@
-ampixa-talkinghead @ git+https://github.com/Ampixa/talkinghead.git@973b8d41c6bdc8f464608cd76da53d8da4c2dbbe
+accelerate==0.28.0
+diffusers==0.30.2
+einops==0.8.2
+huggingface_hub[hf_xet]==0.30.2
+imageio-ffmpeg==0.8.2
+librosa==0.11.0
+mediapipe==0.10.32
+numpy==1.26.4
+onnxruntime==1.32.0
+opencv-contrib-python==4.11.0.86
 piper-tts==1.9.1
-mediapipe==1.4.0
-numpy==2.2.6
-scipy==1.13.1
-coloredlogs==15.0.1
-sympy==1.14.0
+safetensors==0.8.0
+soundfile==0.14.0
+transformers==4.39.2

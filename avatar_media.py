@@ -11,17 +11,22 @@ from setup_models import MODELS, VOICE
 
 PORTRAIT = Path(__file__).resolve().parent / "public" / "assets" / "portrait.png"
 VIDEO_CACHE = MODELS / "avatar" / "videos"
-AVATAR_WEIGHTS = MODELS / "avatar" / "ampixa-weights"
-RENDER_PROFILE = "ampixa-4b65dd2-onnx-directml-1"
+MUSETALK_ROOT = MODELS / "musetalk"
+MUSETALK_SOURCE = MUSETALK_ROOT / "upstream"
+AVATAR_WEIGHTS = MUSETALK_SOURCE / "models"
+AVATAR_PYTHON = MUSETALK_ROOT / "runtime" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+BASE_RENDER_PROFILE = "musetalk-1.5-b32b9e5-fp16-25fps"
+RENDER_PROFILE = BASE_RENDER_PROFILE + "-portrait-motion-1"
+FACE_LANDMARKER = MUSETALK_ROOT / "face_landmarker.task"
 
 
 def portrait_revision():
     return sha256(PORTRAIT.read_bytes()).digest()
 
 
-def avatar_clip(answer, photo_revision):
+def avatar_clip(answer, photo_revision, profile=None):
     digest = sha256(photo_revision)
-    for value in (RENDER_PROFILE, VOICE, answer):
+    for value in (profile or RENDER_PROFILE, VOICE, answer):
         digest.update(b"\0")
         digest.update(value.encode("utf-8"))
     return VIDEO_CACHE / f"{digest.hexdigest()}.mp4"
@@ -30,8 +35,7 @@ def avatar_clip(answer, photo_revision):
 class AvatarJobs:
     def __init__(self, root, enabled):
         self.root = root
-        environment = root / ".venv-avatar"
-        self.python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        self.python = AVATAR_PYTHON
         self.enabled = enabled and self.python.is_file()
         self.pending = set()
         self.failed_until = {}

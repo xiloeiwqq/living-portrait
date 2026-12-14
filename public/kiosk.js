@@ -1,4 +1,4 @@
-import { LivingPortrait, speechMotion } from "./portrait.js";
+import { LivingPortrait } from "./portrait.js";
 
 const byId = (id) => document.getElementById(id);
 const kiosk = document.querySelector(".kiosk");
@@ -60,7 +60,6 @@ function stopCapture() {
 }
 
 function stopPlayback() {
-  portrait.stopSpeaking();
   delete kiosk.dataset.neuralPortrait;
   if (!playback) return;
   const { audio, url } = playback;
@@ -269,7 +268,7 @@ async function playVoice(current, signal) {
   }
 }
 
-async function playAnswerMedia(audio, blob, signal, { poseAt, fallback } = {}) {
+async function playAnswerMedia(audio, blob, signal, { fallback } = {}) {
   const url = URL.createObjectURL(blob);
   const current = {
     audio,
@@ -292,8 +291,7 @@ async function playAnswerMedia(audio, blob, signal, { poseAt, fallback } = {}) {
   audio.onplaying = () => {
     if (playback !== current) return;
     kiosk.dataset.speaking = "";
-    if (poseAt) portrait.speak(audio, poseAt);
-    else kiosk.dataset.neuralPortrait = "";
+    if (audio === portraitVideo) kiosk.dataset.neuralPortrait = "";
     setCaption("Отвечаю");
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => finishVoice("Озвучка прервана из-за сбоя."), Math.max(12_000, audio.duration * 1000 + 5000) || 30_000);
@@ -306,14 +304,10 @@ async function playAnswerMedia(audio, blob, signal, { poseAt, fallback } = {}) {
 
 async function prepareSpeech(id, signal) {
   try {
-    const [blob, timing] = await Promise.all([
-      request(`/api/voice/${id}`, signal).then((response) => response.blob()),
-      request(`/api/voice-timing/${id}`, signal, {}, 5000).then((response) => response.json()).catch(() => null),
-    ]);
+    const response = await request(`/api/voice/${id}`, signal);
+    const blob = await response.blob();
     if (signal.aborted) return;
-    const poseAt = await speechMotion(blob, timing?.timings);
-    if (signal.aborted) return;
-    await playAnswerMedia(new Audio(), blob, signal, { poseAt });
+    await playAnswerMedia(new Audio(), blob, signal);
   } catch {
     if (!signal.aborted) finishVoice("Озвучка недоступна. Ответ можно прочитать на экране.");
   }

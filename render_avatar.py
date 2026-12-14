@@ -1,14 +1,12 @@
 import argparse
 from contextlib import redirect_stdout
-import json
-import os
 import sys
 import time
 import wave
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from avatar_media import AVATAR_WEIGHTS, PORTRAIT, VIDEO_CACHE, avatar_clip, portrait_revision
+from avatar_media import BASE_RENDER_PROFILE, FACE_LANDMARKER, PORTRAIT, VIDEO_CACHE, avatar_clip, portrait_revision
 from server import ROOT, CollegeDirectory
 from setup_avatar import weights_available
 from setup_models import MODELS, VOICE
@@ -16,23 +14,28 @@ from setup_models import MODELS, VOICE
 
 class AvatarRenderer:
     def __init__(self):
-        os.environ["AMPIXA_TH_WEIGHTS"] = str(AVATAR_WEIGHTS)
+        import imageio_ffmpeg
 
-        import onnxruntime as ort
-        from ampixa_talkinghead import Avatar
-        from ampixa_talkinghead.onnx_runtime import _session_options
-        from piper_tts import PiperConfig, PiperVoice
+        from musetalk_renderer import FPS
+        from portrait_motion import PortraitMotion
 
-        self.avatar = Avatar(PORTRAIT, renderer="onnx-directml", network_backend="onnx")
-        # Share the ONNX Runtime thread pool Ampixa initializes for its CPU models.
-        voice_path = MODELS / VOICE
-        voice_config = json.loads(voice_path.with_suffix(".onnx.json").read_text(encoding="utf-8"))
-        self.voice = PiperVoice(
-            config=PiperConfig.from_dict(voice_config),
-            session=ort.InferenceSession(str(voice_path), _session_options(), providers=["CPUExecutionProvider"]),
-        )
+        self.avatar = None
+        self.motion = PortraitMotion(PORTRAIT, FACE_LANDMARKER, FPS, ROOT / "data/portrait-blink.png")
+        self.ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
         self.revision = portrait_revision()
         VIDEO_CACHE.mkdir(parents=True, exist_ok=True)
+
+    def render_base(self, answer, audio_file, video_file):
+        if self.avatar is None:
+            from piper_tts import PiperVoice
+
+            from musetalk_renderer import MuseTalkRenderer
+
+            self.avatar = MuseTalkRenderer(PORTRAIT)
+            self.voice = PiperVoice.load(MODELS / VOICE)
+        with wave.open(str(audio_file), "wb") as track:
+            self.voice.synthesize_wav(answer, track)
+        self.avatar.speak(audio_file, video_file)
 
     def render(self, answer):
         output = avatar_clip(answer, self.revision)
@@ -41,11 +44,13 @@ class AvatarRenderer:
 
         with TemporaryDirectory(dir=VIDEO_CACHE) as staging:
             staging = Path(staging)
-            audio_file = staging / "voice.wav"
+            baseline = avatar_clip(answer, self.revision, BASE_RENDER_PROFILE)
+            if not baseline.is_file():
+                self.render_base(answer, staging / "voice.wav", staging / "base.mp4")
+                (staging / "base.mp4").replace(baseline)
             video_file = staging / "avatar.mp4"
-            with wave.open(str(audio_file), "wb") as track:
-                self.voice.synthesize_wav(answer, track)
-            self.avatar.speak(audio_file, video_file, head_motion=.7, gestures="auto")
+            seed = int(output.stem[:16], 16)
+            self.motion.render(self.ffmpeg, baseline, video_file, seed)
             if not video_file.is_file() or video_file.stat().st_size == 0:
                 raise RuntimeError("Нейросеть не сохранила видео.")
             video_file.replace(output)
